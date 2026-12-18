@@ -1,4 +1,4 @@
-const API_BASE = '';
+const API_BASE = import.meta.env?.VITE_API_BASE_URL || '';
 const form = document.querySelector('#auth-form');
 const tabs = [...document.querySelectorAll('[data-mode]')];
 const registerField = document.querySelector('.register-field');
