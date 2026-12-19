@@ -79,6 +79,16 @@ export default function App() {
   useEffect(() => {
     const token = sessionStorage.getItem('virtucraft-token');
     if (!token) return;
+    if (token.startsWith('demo-')) {
+      try {
+        const rawUser = sessionStorage.getItem('virtucraft-demo-user');
+        if (rawUser) setSession({ user: JSON.parse(rawUser), token });
+      } catch {
+        sessionStorage.removeItem('virtucraft-token');
+        sessionStorage.removeItem('virtucraft-demo-user');
+      }
+      return;
+    }
     request('/api/auth/me', { token })
       .then((user) => setSession({ user, token }))
       .catch(() => sessionStorage.removeItem('virtucraft-token'));
@@ -103,12 +113,15 @@ export default function App() {
           body: JSON.stringify(fields),
         });
       } catch (requestError) {
-        const unavailable = requestError instanceof TypeError
-          || [404, 502, 503].includes(requestError.status);
+        const validationOrAuthError = [400, 401, 409, 422, 429].includes(requestError.status);
+        const unavailable = requestError instanceof TypeError || !validationOrAuthError;
         if (!unavailable) throw requestError;
         payload = mode === 'register' ? demoRegister(fields) : demoLogin(fields);
       }
       sessionStorage.setItem('virtucraft-token', payload.accessToken);
+      if (payload.accessToken.startsWith('demo-')) {
+        sessionStorage.setItem('virtucraft-demo-user', JSON.stringify(payload.user));
+      }
       setSession({ user: payload.user, token: payload.accessToken });
     } catch (requestError) {
       setError(requestError.message);
