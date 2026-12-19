@@ -123,6 +123,7 @@ export default function App() {
         sessionStorage.setItem('virtucraft-demo-user', JSON.stringify(payload.user));
       }
       setSession({ user: payload.user, token: payload.accessToken });
+      window.location.assign('/dashboard');
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -132,6 +133,7 @@ export default function App() {
 
   function signOut() {
     sessionStorage.removeItem('virtucraft-token');
+    sessionStorage.removeItem('virtucraft-demo-user');
     setSession(null);
     setFields({ displayName: '', email: '', password: '' });
     setMessage('You have been signed out.');

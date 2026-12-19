@@ -59,6 +59,25 @@ async function loadDashboard() {
     showState('Sign in to view your dashboard', 'Your activity is tied to your account.', true);
     return;
   }
+  if (token.startsWith('demo-')) {
+    let user = null;
+    try {
+      user = JSON.parse(sessionStorage.getItem('virtucraft-demo-user') || 'null');
+    } catch {
+      user = null;
+    }
+    if (!user) {
+      showState('Sign in to view your dashboard', 'Your demo session could not be restored.', true);
+      return;
+    }
+    document.querySelector('#dashboard-user').textContent = user.email;
+    document.querySelector('#dashboard-greeting').textContent = `Welcome, ${user.displayName}`;
+    document.querySelector('#metric-total').textContent = '0';
+    document.querySelector('#metric-ready').textContent = '0';
+    document.querySelector('#metric-active').textContent = '0';
+    showState('No models yet', 'Start with a prompt to create your first asset.');
+    return;
+  }
   try {
     const [user, models] = await Promise.all([request('/api/auth/me'), request('/api/generations')]);
     document.querySelector('#dashboard-user').textContent = user.email;
