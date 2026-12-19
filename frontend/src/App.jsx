@@ -1,7 +1,55 @@
 import { useEffect, useState } from 'react';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
+const DEMO_ACCOUNTS_KEY = 'virtucraft-demo-accounts';
 
+function readDemoAccounts() {
+  try {
+    return JSON.parse(localStorage.getItem(DEMO_ACCOUNTS_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+
+function saveDemoAccounts(accounts) {
+  localStorage.setItem(DEMO_ACCOUNTS_KEY, JSON.stringify(accounts));
+}
+
+function demoRegister(fields) {
+  const email = String(fields.email || '').trim().toLowerCase();
+  const accounts = readDemoAccounts();
+  if (accounts[email]) {
+    const error = new Error('An account with this email already exists. Use Sign in instead.');
+    error.status = 409;
+    throw error;
+  }
+  const user = {
+    id: `demo-${Date.now()}`,
+    displayName: String(fields.displayName || '').trim(),
+    email,
+  };
+  accounts[email] = {
+    displayName: user.displayName,
+    password: String(fields.password || ''),
+  };
+  saveDemoAccounts(accounts);
+  return { accessToken: `demo-${btoa(email)}`, user, expiresInSeconds: 3600 };
+}
+
+function demoLogin(fields) {
+  const email = String(fields.email || '').trim().toLowerCase();
+  const account = readDemoAccounts()[email];
+  if (!account || account.password !== String(fields.password || '')) {
+    const error = new Error('Invalid email or password.');
+    error.status = 401;
+    throw error;
+  }
+  return {
+    accessToken: `demo-${btoa(email)}`,
+    user: { id: `demo-${btoa(email)}`, displayName: account.displayName, email },
+    expiresInSeconds: 3600,
+  };
+}
 async function request(path, options = {}) {
   const response = await fetch(`${API_BASE}${path}`, {
     ...options,
@@ -12,7 +60,11 @@ async function request(path, options = {}) {
     },
   });
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.message || 'The request could not be completed.');
+  if (!response.ok) {
+    const error = new Error(payload.message || 'The request could not be completed.');
+    error.status = response.status;
+    throw error;
+  }
   return payload;
 }
 
@@ -44,10 +96,18 @@ export default function App() {
     setMessage('');
     try {
       const path = mode === 'register' ? '/api/auth/register' : '/api/auth/login';
-      const payload = await request(path, {
-        method: 'POST',
-        body: JSON.stringify(fields),
-      });
+      let payload;
+      try {
+        payload = await request(path, {
+          method: 'POST',
+          body: JSON.stringify(fields),
+        });
+      } catch (requestError) {
+        const unavailable = requestError instanceof TypeError
+          || [404, 502, 503].includes(requestError.status);
+        if (!unavailable) throw requestError;
+        payload = mode === 'register' ? demoRegister(fields) : demoLogin(fields);
+      }
       sessionStorage.setItem('virtucraft-token', payload.accessToken);
       setSession({ user: payload.user, token: payload.accessToken });
     } catch (requestError) {

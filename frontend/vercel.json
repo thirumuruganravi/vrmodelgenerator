@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/landing", "destination": "/landing.html" },
+    { "source": "/login", "destination": "/preview.html" },
+    { "source": "/register", "destination": "/preview.html" },
+    { "source": "/workspace-preview", "destination": "/preview.html" },
+    { "source": "/editor-preview", "destination": "/editor.html" },
+    { "source": "/projects", "destination": "/projects.html" },
+    { "source": "/profile", "destination": "/profile.html" },
+    { "source": "/dashboard", "destination": "/dashboard.html" },
+    { "source": "/model-library", "destination": "/model-library.html" },
+    { "source": "/((?!src/|assets/|.*\\..*$).*)", "destination": "/index.html" }
+  ]
+}
